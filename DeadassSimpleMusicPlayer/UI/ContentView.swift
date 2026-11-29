@@ -128,6 +128,9 @@ struct ContentView: View {
             await session.loadIfNeeded()
             resolvedTitleBarDisplay = await titleBarDisplay
         }
+        .task(id: engine.currentItem) { // the changeable observable `id` makes SwiftUI run this every time the body is re-evaluated
+            resolvedTitleBarDisplay = await titleBarDisplay
+        }
         
         
         // Backgrounding is the canonical "the user might never come back" moment, so whatever's pending gets flushed here

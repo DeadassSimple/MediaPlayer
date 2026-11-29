@@ -154,18 +154,18 @@ internal extension TitleBar {
         var allSecondary: [LabelledMetadatum] {
             [
                 // Show:
-                (label: "season",                           value: season),
-                (label: "ep",                               value: episode),
+                (label: "season",   value: season),
+                (label: "ep",       value: episode),
                 
                 // Movie:
                 // <none yet>
                 
                 // Music:
-                (label: "track",                            value: track),
-                (label: nil == creator ? "album:" : "from", value: album),
+                (label: "track",    value: track),
+                (label: albumLabel, value: album),
                 
                 // General:
-                (label: "by",                               value: creator),
+                (label: "by",       value: creator),
             ]
                 .compactMap { (label: LocalizedStringKey, value: String?) in
                     if let value {
@@ -175,6 +175,14 @@ internal extension TitleBar {
                         return nil
                     }
                 }
+        }
+        
+        
+        private var albumLabel: LocalizedStringKey {
+            nil == creator
+            && nil == track
+                ? "album:"
+                : "from"
         }
     }
     
