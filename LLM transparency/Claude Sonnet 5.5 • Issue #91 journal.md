@@ -87,3 +87,25 @@ I did not examine how `_swift_BridgeObject_TaggedPointerBits` takes its value fr
 - The doc comment of `lazySearch(for:)` has an older sentence about an `onDidChange` callback that no longer agrees with the code. I did not change it.
 - `CONTRIBUTING.md` says that pull requests go to `nightly`. The code that starts the race (`TitleBar`) is on `feature/1.0-UI` only. The `AsyncMetadata` code on `production` is the same, thus the change can go to `nightly` with a cherry-pick.
 - Only a human can change `LLM transparency/README.md`. Ky must add this journal to it.
+
+## 2026-11-29: changes from the review of PR #92
+
+**Model:** Claude Opus 5.5
+**Director:** Ky
+
+Ky reviewed PR #92 and wrote 4 comments. I answered in the threads, and Ky agreed to these changes:
+
+1. `AsyncMetadata.swift`: the comment on `@unchecked` said "this change does not remove it". That sentence referred to the commit, not to the code. Ky's rule is that comments about the commit go in the commit message, the PR description or the journal. Ky removed `@unchecked` in Xcode, and the compiler said that `metadataUpdatePublisher` (a `PassthroughSubject`) is not `Sendable`. The comment now gives that reason. Ky chose `@unchecked` and not `@preconcurrency import Combine`, because `@unchecked` is more honest.
+2. The flag `didInstall` is now `isNew`. My comments and 3 previous doc comments said "install". The real action is a dictionary insert, so they now say "insert".
+3. The tuple from `withLock` has labels in its type and in each `return`.
+4. The test file has named constants at the top level, not `static`: `raceAttemptCount`, `tasksPerKey`, `pingTimeout`, `pingPollInterval` and `extraPingWait`. `lookups` and `keyCount` moved to the top level too. The ping test waits until a deadline. Before, the 5-second limit came from 500 loops of 10 milliseconds.
+
+### Mistakes in this step
+
+- Ky asked to "require labels" on the tuple. I read this as "make the compiler require labels", and I recommended a struct. Ky did not ask for that.
+
+### Not done
+
+- I did not compile the change. I parsed the 2 Swift files with Swift 6.2 on Linux (`swiftc -parse -swift-version 6`). That examines only the syntax.
+- `makeMetadata()` stays a `static` function in `AsyncMetadataConcurrencyTests`. The review was about constants.
+- The doc comment of `lazySearch(for:)` continues to have the older sentence about an `onDidChange` callback. I changed only "installation" to "insertion" in it.

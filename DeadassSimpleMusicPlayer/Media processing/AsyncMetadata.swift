@@ -27,7 +27,7 @@ public typealias Metadata = Sendable & Equatable
 /// Each metadata key has its own lazy search, owned by a `ThrowingAsyncBinding`
 /// stored in the per-key cache. The binding handles the loading-state machine,
 /// caches both successful and failed outcomes, and fires a change callback at
-/// every state transition; this class is responsible only for installing
+/// every state transition; this class is responsible only for inserting
 /// those bindings on first request and for republishing their terminal
 /// transitions as a single `Void` change ping on
 /// ``onMetadataDidUpdate()``.
@@ -36,7 +36,7 @@ public typealias Metadata = Sendable & Equatable
 #endif
 public final class AsyncMetadata: @unchecked Sendable {
     // `__cache` is the only mutable state. Its lock guards every access.
-    // `@unchecked` stays because this change does not remove it.
+    // `@unchecked` is necessary because `metadataUpdatePublisher` (a Combine `PassthroughSubject`) is not `Sendable`.
     
     /// Aids in determining if an `AsyncMetadata` is unique amongst others.
     private let id = UUID()
@@ -357,10 +357,10 @@ public extension AsyncMetadata {
 
 private extension AsyncMetadata {
     
-    /// Returns the existing lazy search for `key`, installing a new one if
+    /// Returns the existing lazy search for `key`, inserting a new one if
     /// none exists.
     ///
-    /// On installation, an `onDidChange` callback is attached that
+    /// On insertion, an `onDidChange` callback is attached that
     /// republishes the search's terminal transitions through
     /// ``metadataUpdatePublisher`` and logs any failure exactly once at the
     /// moment of transition (rather than repeatedly on every subsequent
@@ -370,12 +370,12 @@ private extension AsyncMetadata {
     /// for the same `key` get the same search.
     func lazySearch<Value: Sendable>(for key: Key<Value>) -> CachedSearch {
         // The read and the insert happen in one step under the lock, so two
-        // callers for the same key cannot both install a search. Making a
+        // callers for the same key cannot both insert a search. Making a
         // `CachedSearch` only stores its closure and starts no work, so it
         // is safe to make one while the lock is held.
-        let (search, didInstall) = __cache.withLock { cache -> (CachedSearch, Bool) in
+        let (search, isNew) = __cache.withLock { cache -> (search: CachedSearch, isNew: Bool) in
             if let existing = cache[key.id] {
-                return (existing, false)
+                return (search: existing, isNew: false)
             }
             
             let search = CachedSearch { [weak self] in
@@ -393,12 +393,12 @@ private extension AsyncMetadata {
             }
             
             cache[key.id] = search
-            return (search, true)
+            return (search: search, isNew: true)
         }
         
-        // Only the caller that installed the search observes it, so each key
+        // Only the caller that inserted the search observes it, so each key
         // republishes exactly one ping.
-        guard didInstall else { return search }
+        guard isNew else { return search }
         
         
         // Observe the search's completion (terminal state) and republish a
