@@ -13,7 +13,7 @@ This folder contains various files which help increase the transparency of that 
 The following is a list of all LLMs used in the creation & maintenance of Deadass Simple Media Player, along with a brief description of what they were used for.
 
 - Claude (directed by @KyNorthstar)
-    - 5.5 Opus - Code review  
+    - 5.5 Opus - Minor bug fixes, code review
     - 5.5 Sonnet - Code review
     - 5.1 Fable - Writing code to unblock, minor refactoring work
     - 5 Fable - Writing code to unblock, minor feature work
