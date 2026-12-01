@@ -172,6 +172,22 @@ public extension AsyncMetadata.RetrievalApproach where Value == Int {
 
 
 
+public extension AsyncMetadata.RetrievalApproach where Value == String {
+    /// Gives the metadata as a string. The metadata can be a number or a string.
+    ///
+    /// Use this for a value that a file keeps as an integer, such as the iTunes TV season (`tvsn`) and the iTunes TV episode (`tves`).
+    /// AVFoundation gives these values as `NSNumber`, and ``AsyncMetadata/RetrievalApproach/justLoadValue`` cannot cast an `NSNumber` to a `String`.
+    static let numberToString: Self = parseLoadedValue { unparsedData in
+        switch unparsedData {
+        case let string as String:   string
+        case let number as NSNumber: number.stringValue
+        default:                     nil
+        }
+    }
+}
+
+
+
 public extension AsyncMetadata.RetrievalApproach where Value == DateComponents {
     /// Assumes the metadata is a string which represent a date, and parses it as a `DateComponents`.
     ///
@@ -253,14 +269,14 @@ public extension AsyncMetadataKey where Value == String {
     
     
     /// The season of the show that the media belongs to
-    static let season = Self(id: "season", identifiers: [
-        // todo
+    static let season = Self(id: "season", retrievalApproach: .numberToString, identifiers: [
+        .init("itsk/tvsn"), // iTunes TV season. Apple has no preset for this one
     ])
     
     
     /// The episode of the season of the show that the media belongs to
-    static let episode = Self(id: "episode", identifiers: [
-        // todo
+    static let episode = Self(id: "episode", retrievalApproach: .numberToString, identifiers: [
+        .init("itsk/tves"), // iTunes TV episode. Apple has no preset for this one
     ])
 }
 
