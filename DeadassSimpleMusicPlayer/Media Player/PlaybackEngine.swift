@@ -22,7 +22,7 @@ import SimpleLogging
 
 /// Plays 1 media item, and tells the system that this item is the media that plays.
 ///
-/// Use this type to show or control playback directly. For example, a transport bar can read `isPlaying` and call `play()`. To show the video or the cover art, use `CustomMediaPlayer`, which shows this engine.
+/// Use this type to show or control playback directly. For example, a transport bar can read `isPlaying` and call `play()`.
 ///
 /// The engine does the work that the system wants from a media app:
 /// - It obeys the remote commands (Control Center, the Lock Screen, headphone buttons).
@@ -305,6 +305,8 @@ public extension PlaybackEngine {
                 guard .readyToPlay == item.status else { return }
                 
                 Task { @MainActor in
+                    guard item === player.currentItem else { return } // A different item loaded while this task waited for the main actor, and this position is not for that item
+                    
                     log(info: "Item is ready; applying the restored playback position")
                     let seekFinished = await player.seek(to: targetTime, toleranceBefore: .zero, toleranceAfter: .zero)
                     log(info: "Restored-position seek \(seekFinished ? "completed" : "was interrupted by another seek")")

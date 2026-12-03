@@ -94,6 +94,16 @@
 		B9B6F0EA2C151D140093BAED /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		093D472630BBFD670050CF3F /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Color + random.swift",
+			);
+			target = B994DD762C38E1D1001C151D /* Dead-Simple Media Player for iOS 16 */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		091322293007809B00887AE3 /* BlueHuskyStudios */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = BlueHuskyStudios; sourceTree = "<group>"; };
 		092A407E2FF5C90A00B05BB3 /* Library */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Library; sourceTree = "<group>"; };
@@ -108,7 +118,7 @@
 		09C1FEEB3008651D00E328EF /* UI */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = UI; sourceTree = "<group>"; };
 		09D4B1E130759D7400C7E56F /* Introspection */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Introspection; sourceTree = "<group>"; };
 		09E4A8A630A2F24B00D07071 /* stdlib */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = stdlib; sourceTree = "<group>"; };
-		09E4A8B230A2F97400D07071 /* SwiftUI */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = SwiftUI; sourceTree = "<group>"; };
+		09E4A8B230A2F97400D07071 /* SwiftUI */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (093D472630BBFD670050CF3F /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = SwiftUI; sourceTree = "<group>"; };
 		09F34F3F3061F06300D2CC8A /* Monetization */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Monetization; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
