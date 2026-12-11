@@ -66,11 +66,15 @@ public final class NowPlayingStore {
     @ObservationIgnored
     private var isRestoring = false
     
-    /// Increases by 1 with each change to `queue`, but not with the change that restores the previous session. `load()` compares this value before and after it reads the previous session. Thus it finds a change that the user made in that time
+    /// A version number of `queue`. It lets `load()` find out if the user changed the queue while the previous session loaded.
+    ///
+    /// Each change to `queue` adds 1 to this value, but the change that restores the previous session does not. `load()` keeps the value from before it reads the previous session, and compares it with the value after. A different value means that 1 or more changes occurred in that time. This value does not tell which entries changed, and `load()` does not use that information.
     @ObservationIgnored
     private var queueChangeCount: UInt = 0
     
-    /// The newest call of `replay(_:)` or `loadIntoQueue(_:andPlay:)`, or `nil` before the first call. Each call finds its files, and then changes the queue only if no newer call started in that time. Thus the request that the user made last wins, also when an older request takes more time
+    /// Identifies the newest request from the user to play something from the library. Thus a slow request that the user made before cannot change the queue after the newer request.
+    ///
+    /// Each request makes a new ID and keeps it here before it finds its files. When it has its files, the request changes the queue only if its ID is the same as this value. This value is `nil` before the first request.
     @ObservationIgnored
     private var newestPlayRequestID: UUID? = nil
     
@@ -149,6 +153,8 @@ public extension NowPlayingStore {
             engine.load(restoredQueue.currentEntry?.mediaItem, resumingAt: restoredPositionSeconds, autoplay: false)
         }
         
+        // The repeat mode gets the same rule as the queue: a value that the user picked while the previous session loaded is newer than the saved value, so the saved value goes away.
+        // A repeat mode is 1 small enum value, so this compares the values and has no version number like `queueChangeCount`. Thus if the user changes the mode and then changes it back, the 2 values are equal, and the saved value wins
         if let restoredRepeatMode,
            repeatModeBeforeRestore == repeatMode
         {

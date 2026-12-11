@@ -58,9 +58,13 @@ struct ContentView: View {
     @State
     private var newestFolderImport: Task<Void, Never>? = nil
     
+    /// The request of the title bar for the content near it: expanded or collapsed. This view keeps the value, and gives the title bar a binding to it, so the title bar can change it.
     @State
     private var expansion: TitleBar.Expansion = .collapsed
     
+    /// What the title bar shows at this time.
+    ///
+    /// `titleBarDisplay` gives this value, but it is `async` because it reads the metadata of the current item, and `body` cannot wait for it. Thus the tasks in `body` get the value from `titleBarDisplay` and keep it here, and the title bar shows this kept value.
     @State
     private var resolvedTitleBarDisplay: TitleBar.Display = .appIsLoading(message: "")
     
@@ -102,12 +106,26 @@ struct ContentView: View {
                 .fileImporter(isPresented: $showFileBrowser, allowedContentTypes: .init(Playlist.defaultAllowedContentTypes)) { result in
                     switch result {
                     case .success(let openedUrl):
+                        // The user can pick a 2nd folder while the 1st folder loads. These 2 rules apply:
+                        //  1. The folders load at the same time, so a large folder does not delay a small folder that the user picked after it
+                        //  2. The entries go into the queue in the sequence that the user picked the folders, also if a folder picked later loads first
+                        //
+                        // To get the 2 rules, each import is a task that waits for the import before it, but only after it loads its own folder.
+                        // The tasks make a chain, and `newestFolderImport` is the last task in the chain.
+                        //
+                        // This uses a chain of tasks and not an actor, because an actor is reentrant: while 1 import waits at an `await`, an actor starts the next import, and then the sequence is lost (see issue #89).
+                        // Loading the folders 1 at a time would keep the sequence, but would break rule 1
+                        
+                        // Read before the next line replaces it, so this import waits for the import before it, and not for itself
                         let previousImport = newestFolderImport
                         newestFolderImport = Task {
+                            // Rule 1: this load does not wait for `previousImport`
                             let newEntries = await session.withLoadingMessage("Loading folder…") {
                                 await Playlist.entries(fromUrl: openedUrl, allowRecursion: true)
                             }
-                            await previousImport?.value // Folders load at the same time, but go into the queue in the sequence that the user picked them
+                            
+                            // Rule 2: the entries wait here until the import before this one is complete. Then its entries are already in the queue
+                            await previousImport?.value
                             session.nowPlaying.queue.append(contentsOf: newEntries)
                             
                             // A quiet background courtesy, after the music's already going: files sharing album metadata become an album playlist
