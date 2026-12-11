@@ -13,11 +13,26 @@ import SimpleLogging
 
 
 
+/// The title bar displays the title of the current media, and any metadata that could be found about it.
+///
+/// When loading or when there's no media loaded, this also handles/reflects that as appropriate
 struct TitleBar: View {
     
+    /// `true` iff the easter egg should be shown
+    private let showEasterEgg: Bool = {
+        #if DEBUG
+        .random()
+        #else
+            3 == .random(in: 0..<100)
+        #endif
+    }()
+    
+    /// What's displayed in the title bar
     let display: Display
     
+    /// The current expansion state of the title bar and the UI around it
     let expansion: Binding<Expansion>
+    
     
     /// The title and the artist of the loaded item
     var body: some View {
@@ -34,7 +49,6 @@ struct TitleBar: View {
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.leading)
-                .fixedSize()
 //                .border(.red)
             
             Spacer(minLength: 0)
@@ -88,10 +102,14 @@ private extension TitleBar {
                 ProgressView()
                 Text(loadingMessage)
                     .foregroundStyle(.secondary)
+                easterEgg
             }
             
         case .noMedia:
-            Text("Pick something to play :3")
+            HStack {
+                Text("Pick something to play :3")
+                easterEgg
+            }
             
         case .loaded(metadata: let metadata):
             if let title = metadata.title {
@@ -128,12 +146,28 @@ private extension TitleBar {
         switch display {
         case .appIsLoading(message: _),
                 .noMedia:
-            Text("")
+            Text("") // will never realistically be shown
             
         case .loaded(metadata: _):
             Text("\(Text(label)) \(Text(verbatim: value).bold())")
                 .fontWeight(.medium)
         }
+    }
+    
+    
+    @ViewBuilder
+    private var easterEgg: some View {
+        if showEasterEgg {
+            _easterEggImage
+                .aspectRatio(contentMode: .fit)
+                .fixedSize()
+        }
+    }
+    
+    
+    private var _easterEggImage: Image {
+        Image(.Nyk.nyk24P)
+            .resizable()
     }
 }
 
@@ -178,6 +212,18 @@ internal extension TitleBar {
         }
         
         
+        /// Displayed before the album metadata.
+        ///
+        /// When the album has any other metadata (track, creator, ...), this is "from", like
+        /// > **Eggs**
+        /// > by: Mayhem from It's Murder
+        ///
+        /// > **Aammoorree**
+        /// > track 11 from Mouth Dreams
+        ///
+        /// When no other album metadata is present, this is "album:"
+        /// > **track6.mp3**
+        /// > album: My Album
         private var albumLabel: LocalizedStringKey {
             nil == creator
             && nil == track
@@ -233,4 +279,39 @@ internal extension TitleBar.Metadata {
             creator: await creator,
         )
     }
+}
+
+
+
+#Preview("No media") {
+    TitleBar(
+        display: .noMedia,
+        expansion: .constant(.collapsed),
+    )
+}
+
+
+
+#Preview("Loading") {
+    TitleBar(
+        display: .appIsLoading(message: "Test loading message..."),
+        expansion: .constant(.collapsed),
+    )
+}
+
+
+
+#Preview("Song loaded") {
+    TitleBar(
+        display: .loaded(metadata: .init(
+            filename: "Foobar.wav",
+            title: "Foo Bar",
+            season: nil,
+            episode: nil,
+            track: "67",
+            album: "Peer Pressure",
+            creator: "Groucho, Harpo, Chico, Zeppo",
+        )),
+        expansion: .constant(.collapsed),
+    )
 }

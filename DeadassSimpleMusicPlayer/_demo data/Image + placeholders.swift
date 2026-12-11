@@ -18,7 +18,6 @@ let size = CGSize.square(512)
 internal extension Image {
     /// A randomly-generated image usable as placeholder album art
     static func randomAlbumArt() -> Self {
-//        Image(.placeholderArtwork20261)
         Image(size: size) { context in
             context.draw(
                 Image(.placeholderArtwork20261),

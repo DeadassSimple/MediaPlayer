@@ -31,11 +31,9 @@ struct ContentView: View {
     @Environment(\.scenePhase)
     private var scenePhase
     
-    /// Part of the layout decision in `useFullscreenUi`. At this time, the layout does not change with the width.
     @Environment(\.horizontalSizeClass)
     private var horizontalSizeClass
     
-    /// Selects the layout: a compact height shows the media full screen, with no title or artist
     @Environment(\.verticalSizeClass)
     private var verticalSizeClass
     
@@ -179,6 +177,9 @@ private extension ContentView {
     }
     
     
+    /// Tells the title bar what to display
+    ///
+    /// This could include the title of the current media, any metadata that could be found about it, whether media is currently loading, or whether there's no media at all.
     var titleBarDisplay: TitleBar.Display {
         get async {
             if let loadingMessage = session.loadingMessage {

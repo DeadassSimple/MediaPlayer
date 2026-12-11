@@ -7,6 +7,11 @@
 
 import SwiftUI
 
+
+
+/// Display the artwork of some media
+///
+/// This was intended for use in individual listings, such as a playlist item, a history item, or an album in the library
 struct AlbumArtView<AlbumArtShape: Shape>: View {
     
     let image: Image
@@ -20,6 +25,8 @@ struct AlbumArtView<AlbumArtShape: Shape>: View {
             .clipShape(shape)
     }
 }
+
+
 
 #Preview {
     AlbumArtView(image: .randomAlbumArt(), shape: .rect)

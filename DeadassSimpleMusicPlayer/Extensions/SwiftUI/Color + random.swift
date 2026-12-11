@@ -11,11 +11,17 @@ import SwiftUI
 
 public extension Color {
     
+    /// Procedurally generates a visually-random color
     static func random() -> Self {
         randomOklab()
     }
     
     
+    /// Procedurally generates a random color in the OKLAB color space
+    ///
+    /// - Parameters:
+    ///   - lightness: _optional_ - Limit the perceptual lightness of the returned color. Defaults to 0~1
+    ///   - chroma:    _optional_ - Limit the chroma of the returned color. Defaults to 0 ~ 0.33
     static func randomOklab(
         lightness: ClosedRange<Double> = 0...1,
         chroma: ClosedRange<Double> = 0...0.33
@@ -37,6 +43,14 @@ public extension Color {
 
 
 
+/// Convert the given OKLAB components to Linear RGB components
+///
+/// - Parameters:
+///   - L: The OKLAB perceived lightness
+///   - a: The OKLAB greenness/redness
+///   - b: The OKLAB blueness/yellowness
+///
+/// - Returns: The red, green, and blue components of the color in the Linear RGB colorspace
 private func oklabToLinearSRGB(L: Double, a: Double, b: Double) -> (r: Double, g: Double, b: Double) {
     let l = pow(L + 0.3963377774 * a + 0.2158037573 * b, 3)
     let m = pow(L - 0.1055613458 * a - 0.0638541728 * b, 3)
