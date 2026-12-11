@@ -85,3 +85,45 @@ The harness uses stand-in types, not the real types. Thus it does not prove that
 
 - `Task<NativeImage?, Never>` in `ArtworkThumbnailCache` needs `NativeImage` to be `Sendable`. I think that it is, because `thumbnail(for:)` already returns it from the actor to the main actor.
 - The restored-position task in `PlaybackEngine` keeps the `AVPlayerItem`. Apple's documentation says that `AVPlayerItem` is `Sendable`.
+
+## 2026-12-11 · Answer the PR #93 review of the reentrancy code
+
+- **Written by:** Claude Opus 5.5
+- **Director:** Ky (@KyNorthstar on GitHub)
+- **Agents used:** single agent
+- **Verification:** `swiftc -parse` (Swift 6.2.1 for Linux) on each changed Swift file. The `OrderedDictionary` code ran in a small Linux package against swift-collections 1.6.0. The project file had a bracket balance check. The STE checker examined the new doc comments. No Apple SDK is available here, so the Director must build the app.
+
+### Problem
+
+The review of PR #93 found that the comments from the 2026-11-13 patch tell what the code does, but not why the state exists. A reader cannot tell why the code has its shape. The review also asked for `OrderedDictionary` in `PlayerSession`, and asked why `PlayerControls` uses an integer and not a queue.
+
+### Chosen design
+
+Most changes are comments. Each doc comment now starts with 1 line that tells the purpose. The mechanism follows it, or goes in a `//` comment where the mechanism acts.
+
+- `NowPlayingStore.queueChangeCount`: a version number of `queue`, not a diff. `load()` compares the value from before its `await` with the value after. A different value means that the user changed the queue during the restore.
+- `NowPlayingStore.newestPlayRequestID`: identifies the newest request to play something from the library. A slow, older request cannot change the queue after a newer request.
+- `NowPlayingStore.load()`: a `//` comment on the repeat-mode check. A mode that the user picked during the restore wins over the saved mode.
+- `PlaybackEngine`: a `//` comment on `item === player.currentItem`. The check asks for identity. Each load makes a new `AVPlayerItem`, also for the same file, and the restored position is for 1 instance only.
+- `ToastError + SwiftUI.swift`: the comment tells how the task decides. It compares the ID that started it with the current ID, and shows nothing if they differ.
+- `PlayerControls.pendingUserActionCount` and `newestUserAction`: the doc comments tell that the chain of tasks is the queue. The integer only counts the tasks in the chain for `disabled`, because a chain of tasks cannot tell its length.
+- `ContentView`: doc comments on `expansion` and `resolvedTitleBarDisplay`, and `//` comments on the folder import. They give the 2 rules (load in parallel, add to the queue in the sequence that the user picked) and the steps that give each rule.
+- `PlayerSession.activeLoadingMessages`: now an `OrderedDictionary<UUID, LocalizedStringResource>`. A new key goes to the end, `loadingMessage` reads `values.last`, and removal is by key.
+- `project.pbxproj`: a direct reference to `https://github.com/apple/swift-collections.git` (up to the next major version from 1.6.0), and the `OrderedCollections` product linked to the target `Dead-Simple Media Player`.
+
+### Rejected alternatives
+
+- **An actor to put user actions or folder imports in sequence.** An actor is reentrant. While 1 task waits at an `await`, the actor starts the next task. This was the cause of #89.
+- **Load folders 1 at a time.** This keeps the sequence, but a large folder then delays each folder that the user picked after it.
+- **Compare the queue contents in `load()`.** This costs a full comparison of a queue that can be large. It also misses a user who changes the queue and then changes it back.
+- **Cancel the older play request.** The store has no handle to the task of the caller, and the file search does not examine cancellation. The older request then continues to its end.
+- **`==` for the `AVPlayerItem` check.** `==` uses `NSObject.isEqual(_:)`, which a class can define as something other than identity. `===` asks for identity directly.
+- **Keep the array of tuples for loading messages.** It works, but nothing prevents 2 entries with the same ID, and removal needs a predicate.
+- **A different type for the queue of user actions in `PlayerControls`.** An `AsyncStream` with 1 consumer task is possible. It needs a long-lived task tied to the lifetime of the view, and `disabled` still needs a count. The Director can decide if a named queue is worth that.
+
+### Open risks
+
+- The project file change was made by hand. Xcode can rewrite it, and it can update the `originHash` in `Package.resolved` at the next package resolution. Package.resolved already pins swift-collections 1.6.0, so the version does not change.
+- The target `Dead-Simple Media Player for iOS 16` compiles `PlayerSession.swift` too, but it does not link `OrderedCollections`. It also does not link `CollectionTools`, which `PlayerSession.swift` already imported before this change. Thus this change does not make that target worse, but it does not repair it.
+- The repeat-mode check compares 2 values. If the user changes the mode and then changes it back during the restore, the saved mode wins.
+- Not verified: the build of the app and its behavior on a device.

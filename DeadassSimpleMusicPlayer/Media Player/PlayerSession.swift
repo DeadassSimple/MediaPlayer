@@ -9,6 +9,7 @@ import Foundation
 import Observation
 
 import CollectionTools
+import OrderedCollections
 import SimpleLogging
 
 
@@ -46,11 +47,11 @@ public final class PlayerSession {
     ///
     /// While this message is not `nil`, the player screen shows it and not the empty state. To show a message during a long operation, use `withLoadingMessage(_:perform:)`. When 2 or more operations run at the same time, this is the message of the operation that started last.
     public var loadingMessage: LocalizedStringResource? {
-        activeLoadingMessages.last?.message
+        activeLoadingMessages.values.last
     }
     
-    /// The message of each operation that runs in `withLoadingMessage(_:perform:)` at this time, in the sequence that the operations started
-    private var activeLoadingMessages: [(id: UUID, message: LocalizedStringResource)] = []
+    /// The message of each operation that runs in `withLoadingMessage(_:perform:)` at this time. The key is the ID of the operation. The sequence is the sequence in which the operations started
+    private var activeLoadingMessages: OrderedDictionary<UUID, LocalizedStringResource> = [:]
     
     /// Plays the item of the current entry
     public let engine: PlaybackEngine
@@ -249,8 +250,8 @@ public extension PlayerSession {
     /// - Returns: The value that `work` returns
     func withLoadingMessage<T>(_ message: LocalizedStringResource, perform work: () async -> T) async -> T {
         let id = UUID()
-        activeLoadingMessages.append((id: id, message: message))
-        defer { activeLoadingMessages.removeAll { id == $0.id } }
+        activeLoadingMessages[id] = message // A new key goes to the end, thus the newest operation is last
+        defer { activeLoadingMessages[id] = nil }
         return await work()
     }
 }

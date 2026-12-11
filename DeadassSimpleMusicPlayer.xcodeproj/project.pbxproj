@@ -21,6 +21,7 @@
 		0983F1EF3022C07B008C9CA5 /* DateComponents + Comparable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0983F1EE3022C07B008C9CA5 /* DateComponents + Comparable.swift */; };
 		0983F1F03022C07B008C9CA5 /* DateComponents + Comparable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0983F1EE3022C07B008C9CA5 /* DateComponents + Comparable.swift */; };
 		0988E1192FEA0A8400A4E9BA /* AsyncAlgorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 0988E1182FEA0A8400A4E9BA /* AsyncAlgorithms */; };
+		09A93C0330B5000000D1C001 /* OrderedCollections in Frameworks */ = {isa = PBXBuildFile; productRef = 09A93C0230B5000000D1C001 /* OrderedCollections */; };
 		0988E11B2FEA0A8400A4E9BA /* AsyncStreaming in Frameworks */ = {isa = PBXBuildFile; productRef = 0988E11A2FEA0A8400A4E9BA /* AsyncStreaming */; };
 		09BE24FA3043EE8F00454003 /* CONTRIBUTING.md in Resources */ = {isa = PBXBuildFile; fileRef = 09BE24F93043EE8F00454003 /* CONTRIBUTING.md */; };
 		09C1FE6330084E3300E328EF /* FileManager + concurrency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C1FE6230084E3300E328EF /* FileManager + concurrency.swift */; };
@@ -153,6 +154,7 @@
 				B96595BC2C18C071006348E6 /* LazyContainers in Frameworks */,
 				0988E1192FEA0A8400A4E9BA /* AsyncAlgorithms in Frameworks */,
 				0947B8433006EE0A00A5F26F /* Howl in Frameworks */,
+				09A93C0330B5000000D1C001 /* OrderedCollections in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -356,6 +358,7 @@
 				0947B8423006EE0A00A5F26F /* Howl */,
 				09F34F3D3061EF1800D2CC8A /* MonetizationTools */,
 				09D4B1DF30759D5F00C7E56F /* Introspection */,
+				09A93C0230B5000000D1C001 /* OrderedCollections */,
 			);
 			productName = DeadassSimpleMusicPlayer;
 			productReference = B9B6F0D82C1511390093BAED /* Dead-Simple Media Player.app */;
@@ -398,6 +401,7 @@
 				0947B8413006EE0A00A5F26F /* XCRemoteSwiftPackageReference "Howl" */,
 				09F34F3C3061EF1800D2CC8A /* XCRemoteSwiftPackageReference "Swift-MonetizationTools" */,
 				09D4B1DE30759D5F00C7E56F /* XCRemoteSwiftPackageReference "Swift-Introspection" */,
+				09A93C0130B5000000D1C001 /* XCRemoteSwiftPackageReference "swift-collections" */,
 			);
 			productRefGroup = B9B6F0D92C1511390093BAED /* Products */;
 			projectDirPath = "";
@@ -844,6 +848,14 @@
 				minimumVersion = 1.1.4;
 			};
 		};
+		09A93C0130B5000000D1C001 /* XCRemoteSwiftPackageReference "swift-collections" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-collections.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.6.0;
+			};
+		};
 		09D4B1DE30759D5F00C7E56F /* XCRemoteSwiftPackageReference "Swift-Introspection" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/RougeWare/Swift-Introspection.git";
@@ -954,6 +966,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 0988E1172FEA0A8400A4E9BA /* XCRemoteSwiftPackageReference "swift-async-algorithms" */;
 			productName = AsyncAlgorithms;
+		};
+		09A93C0230B5000000D1C001 /* OrderedCollections */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 09A93C0130B5000000D1C001 /* XCRemoteSwiftPackageReference "swift-collections" */;
+			productName = OrderedCollections;
 		};
 		0988E11A2FEA0A8400A4E9BA /* AsyncStreaming */ = {
 			isa = XCSwiftPackageProductDependency;
