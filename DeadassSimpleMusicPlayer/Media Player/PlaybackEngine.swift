@@ -305,8 +305,7 @@ public extension PlaybackEngine {
                 guard .readyToPlay == item.status else { return }
                 
                 Task { @MainActor in
-                    // `===` and not `==`: the question is "is this the same item instance", not "are these 2 items equal". Playing the same file again makes a new `AVPlayerItem`, and the restored position is only for the instance that it was restored for.
-                    // `==` asks `NSObject.isEqual(_:)`, which a class can define as something other than identity. `===` asks the identity question directly
+                    // `===` instead of `==` because we allow the user to play the same file twice in a row. The two files are `==` true but `===` false.
                     guard item === player.currentItem else { return } // A different item loaded while this task waited for the main actor, and this position is not for that item
                     
                     log(info: "Item is ready; applying the restored playback position")

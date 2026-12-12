@@ -66,9 +66,10 @@ public final class NowPlayingStore {
     @ObservationIgnored
     private var isRestoring = false
     
-    /// A version number of `queue`. It lets `load()` find out if the user changed the queue while the previous session loaded.
+    /// A version number of `queue`. `load()` uses this to detect whether the user changed the queue while the previous session loaded.
     ///
-    /// Each change to `queue` adds 1 to this value, but the change that restores the previous session does not. `load()` keeps the value from before it reads the previous session, and compares it with the value after. A different value means that 1 or more changes occurred in that time. This value does not tell which entries changed, and `load()` does not use that information.
+    /// Each change to `queue` adds 1 to this value, but the change that restores the previous session does not.
+    /// `load()` caches the value from before it reads the previous session, and compares the cached version with the value after. A different value means that changes occurred in that time. This value does not tell which entries changed, and `load()` does not need that information.
     @ObservationIgnored
     private var queueChangeCount: UInt = 0
     
@@ -155,6 +156,8 @@ public extension NowPlayingStore {
         
         // The repeat mode gets the same rule as the queue: a value that the user picked while the previous session loaded is newer than the saved value, so the saved value goes away.
         // A repeat mode is 1 small enum value, so this compares the values and has no version number like `queueChangeCount`. Thus if the user changes the mode and then changes it back, the 2 values are equal, and the saved value wins
+        
+        // 
         if let restoredRepeatMode,
            repeatModeBeforeRestore == repeatMode
         {

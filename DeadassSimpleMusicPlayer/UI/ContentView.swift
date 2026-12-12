@@ -62,9 +62,9 @@ struct ContentView: View {
     @State
     private var expansion: TitleBar.Expansion = .collapsed
     
-    /// What the title bar shows at this time.
+    /// What the title bar is currently displaying.
     ///
-    /// `titleBarDisplay` gives this value, but it is `async` because it reads the metadata of the current item, and `body` cannot wait for it. Thus the tasks in `body` get the value from `titleBarDisplay` and keep it here, and the title bar shows this kept value.
+    /// `titleBarDisplay` is the authoritative state for the title bar display, but it's `async` because it requires async metadata of the current item. `body` isn't `async`, so there are `.task` blocks in `body` which load that value from `titleBarDisplay` and cache it here, which the title bar then reads to show this value to the user..
     @State
     private var resolvedTitleBarDisplay: TitleBar.Display = .appIsLoading(message: "")
     
@@ -107,16 +107,16 @@ struct ContentView: View {
                     switch result {
                     case .success(let openedUrl):
                         // The user can pick a 2nd folder while the 1st folder loads. These 2 rules apply:
-                        //  1. The folders load at the same time, so a large folder does not delay a small folder that the user picked after it
-                        //  2. The entries go into the queue in the sequence that the user picked the folders, also if a folder picked later loads first
+                        //  1. The folders load concurrently, so a large folder doesn't delay a small folder that the user picked after it
+                        //  2. The entries go into the queue in the order in which the user picked the folders
                         //
-                        // To get the 2 rules, each import is a task that waits for the import before it, but only after it loads its own folder.
-                        // The tasks make a chain, and `newestFolderImport` is the last task in the chain.
+                        // To achieve both rules, each import is a Task that waits for the import before it, but only after it loads its own folder.
+                        // The Tasks form a linked list, and `newestFolderImport` is the final link.
                         //
-                        // This uses a chain of tasks and not an actor, because an actor is reentrant: while 1 import waits at an `await`, an actor starts the next import, and then the sequence is lost (see issue #89).
-                        // Loading the folders 1 at a time would keep the sequence, but would break rule 1
+                        // This uses a linked list of Tasks rather than an actor, because an actor would drop imports: while one import `await`s, an actor would start the next import, and then the sequence is lost (see issue #89).
+                        // Loading the folders one-at-a-time would keep the sequence, but would break rule #1
                         
-                        // Read before the next line replaces it, so this import waits for the import before it, and not for itself
+                        // `previousImport` caches the current operation, so the new import waits for it, before appending its contents to Now Playing
                         let previousImport = newestFolderImport
                         newestFolderImport = Task {
                             // Rule 1: this load does not wait for `previousImport`
