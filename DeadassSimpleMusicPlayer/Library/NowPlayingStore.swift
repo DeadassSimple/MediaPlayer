@@ -32,6 +32,7 @@ public final class NowPlayingStore {
     public var queue: Playlist = .empty {
         didSet {
             guard !isRestoring else { return }
+            queueChangeCount &+= 1
             scheduleSnapshotSave(within: Self.structuralSaveDebounce)
             
             let previousItem = oldValue.currentEntry?.mediaItem
@@ -64,6 +65,19 @@ public final class NowPlayingStore {
     /// `true` only while `load()` sets the restored values. Thus the `didSet` observers do not save or load again what `load()` sets directly.
     @ObservationIgnored
     private var isRestoring = false
+    
+    /// A version number of `queue`. `load()` uses this to detect whether the user changed the queue while the previous session loaded.
+    ///
+    /// Each change to `queue` adds 1 to this value, but the change that restores the previous session does not.
+    /// `load()` caches the value from before it reads the previous session, and compares the cached version with the value after. A different value means that changes occurred in that time. This value does not tell which entries changed, and `load()` does not need that information.
+    @ObservationIgnored
+    private var queueChangeCount: UInt = 0
+    
+    /// Identifies the newest request from the user to play something from the library. Thus a slow request that the user made before cannot change the queue after the newer request.
+    ///
+    /// Each request makes a new ID and keeps it here before it finds its files. When it has its files, the request changes the queue only if its ID is the same as this value. This value is `nil` before the first request.
+    @ObservationIgnored
+    private var newestPlayRequestID: UUID? = nil
     
     /// The scheduled snapshot save, or `nil` when no save is scheduled
     @ObservationIgnored
@@ -100,6 +114,10 @@ public extension NowPlayingStore {
     func load() async {
         guard let documentStore else { return } // Expected when this store runs memory-only, so there is nothing to report
         
+        // The user can change the queue or the repeat mode while the previous session loads. Those changes are newer than the previous session, so they win
+        let queueChangeCountBeforeRestore = queueChangeCount
+        let repeatModeBeforeRestore = repeatMode
+        
         // All the slow, suspending work happens into locals first; assignment at the bottom is synchronous, so the `isRestoring` gate can't accidentally swallow a save for some unrelated mutation which interleaves with a suspension here
         
         var restoredQueue: Playlist? = nil
@@ -121,7 +139,12 @@ public extension NowPlayingStore {
         isRestoring = true
         defer { isRestoring = false }
         
-        if let restoredQueue {
+        if nil != restoredQueue,
+           queueChangeCountBeforeRestore != queueChangeCount
+        {
+            log(info: "The queue changed while the previous session loaded, so the previous session's queue was not restored")
+        }
+        else if let restoredQueue {
             queue = restoredQueue
             playbackPositionSeconds = restoredPositionSeconds
             
@@ -131,7 +154,13 @@ public extension NowPlayingStore {
             engine.load(restoredQueue.currentEntry?.mediaItem, resumingAt: restoredPositionSeconds, autoplay: false)
         }
         
-        if let restoredRepeatMode {
+        // The repeat mode gets the same rule as the queue: a value that the user picked while the previous session loaded is newer than the saved value, so the saved value goes away.
+        // A repeat mode is 1 small enum value, so this compares the values and has no version number like `queueChangeCount`. Thus if the user changes the mode and then changes it back, the 2 values are equal, and the saved value wins
+        
+        // 
+        if let restoredRepeatMode,
+           repeatModeBeforeRestore == repeatMode
+        {
             repeatMode = restoredRepeatMode
         }
     }
@@ -160,9 +189,16 @@ public extension NowPlayingStore {
     ///
     /// A history entry contains only a reference to its file, so this function must find the file again. When the file moved or was deleted, this function logs the error and does nothing more.
     func replay(_ historyEntry: PlaybackHistory.Entry) async {
+        let requestID = UUID()
+        newestPlayRequestID = requestID
+        
         guard let item = await MediaItem(resolving: historyEntry.reference) else {
             log(error: "Couldn't reopen “\(historyEntry.displayName)” from history — the file may have moved or been deleted")
             return
+        }
+        
+        guard requestID == newestPlayRequestID else {
+            return // The user asked for something newer while this file loaded
         }
         
         let entry = PlaylistEntry(item)
@@ -181,11 +217,18 @@ public extension NowPlayingStore {
     ///   - playlist: The saved playlist to load
     ///   - andPlay:  `true` starts playback after the load. Defaults to `true`.
     func loadIntoQueue(_ playlist: SavedPlaylist, andPlay: Bool = true) async {
+        let requestID = UUID()
+        newestPlayRequestID = requestID
+        
         var entries: [PlaylistEntry] = []
         entries.reserveCapacity(playlist.items.count)
         
         for reference in playlist.items {
             entries.append(await .resolving(reference))
+        }
+        
+        guard requestID == newestPlayRequestID else {
+            return // The user asked for something newer while these files loaded
         }
         
         queue = Playlist(entries: entries)
