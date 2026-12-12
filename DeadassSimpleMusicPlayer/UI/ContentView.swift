@@ -113,7 +113,7 @@ struct ContentView: View {
                         // To achieve both rules, each import is a Task that waits for the import before it, but only after it loads its own folder.
                         // The Tasks form a linked list, and `newestFolderImport` is the final link.
                         //
-                        // This uses a linked list of Tasks rather than an actor, because an actor would drop imports: while one import `await`s, an actor would start the next import, and then the sequence is lost (see issue #89).
+                        // This uses a linked list of Tasks rather than an actor, because an actor would reorder imports: while one import `await`s, an actor might start the next import, and then the sequence is broken (see issue #89).
                         // Loading the folders one-at-a-time would keep the sequence, but would break rule #1
                         
                         // `previousImport` caches the current operation, so the new import waits for it, before appending its contents to Now Playing
