@@ -49,12 +49,6 @@ private struct PlayerControls: View {
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
     
-    /// The number of user actions that were sent and are not complete. The transport buttons are disabled while it is more than 0.
-    ///
-    /// This is only a count. The queue of the actions is the chain of tasks in `newestUserAction`, which keeps their order. A chain of tasks cannot tell how many tasks it holds, so this count gives `disabled` that information.
-    @State
-    private var pendingUserActionCount = 0
-    
     /// The last task in the queue of user actions, or `nil` before the first action. It makes `onUserAction` get the actions 1 at a time, in the sequence that the user did them.
     ///
     /// Each new action waits for this task before it starts, and then becomes this task. Thus the tasks make a chain, and the chain is the queue.
@@ -102,20 +96,9 @@ private struct PlayerControls: View {
     }
     
     
-    
-    /// `true` while a user action is not complete
-    private var disabled: Bool {
-        0 < pendingUserActionCount
-    }
-    
-    
     private func performUserAction(_ action: PlayerAction) {
-        pendingUserActionCount += 1
-        
         let previousAction = newestUserAction
         newestUserAction = Task { @MainActor in
-            defer { pendingUserActionCount -= 1 }
-            
             // An actor cannot do this: while 1 task waits at an `await`, the actor starts other tasks
             await previousAction?.value
             await onUserAction(action)
@@ -351,7 +334,6 @@ private extension PlayerControls {
             }
             .transition(.opacity.animation(.smooth.delay(0.1)))
         }
-        .disabled(disabled)
     }
     
     
