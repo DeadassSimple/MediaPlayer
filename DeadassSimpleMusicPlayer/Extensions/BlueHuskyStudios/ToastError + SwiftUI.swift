@@ -74,6 +74,9 @@ private struct ShowToastWithItemShim<Item: Identifiable>: ViewModifier {
                 showToast = false
                 if nil != newValue {
                     Task {
+                        // `newValue` is the ID of the item that started this task. If `item` changed again before this task ran, the 2 IDs differ, and this task shows nothing.
+                        // The newer change started its own task, which shows the newer item. If the newer change set `item` to `nil`, no task shows a toast
+                        guard newValue == item?.id else { return }
                         showToast = true
                     }
                 }

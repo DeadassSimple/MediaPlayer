@@ -49,8 +49,13 @@ private struct PlayerControls: View {
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
     
+    /// Makes `onUserAction` get the actions of the user one at a time, in the sequence that the user did them. Send each action through `performUserAction(_:)`, not directly to `onUserAction`.
+    ///
+    /// This is necessary because a `Task` for each action is not sufficient: a subsequent action can start while an earlier action waits at an `await`. For example, an earlier scrub position can then replace the last position.
+    ///
+    /// The value is the `Task` of the newest action, or `nil` before the first action. Each new `Task` waits for this one before it calls `onUserAction`, then replaces it here. Thus the tasks make a linked list.
     @State
-    private var disabled: Bool = false
+    private var newestUserAction: Task<Void, Never>? = nil
     
     @State
     private var screenCornerRadii: RectangleCornerRadii = Introspection.Device.current.dimensions.displayCornerRadii
@@ -93,11 +98,11 @@ private struct PlayerControls: View {
     }
     
     
-    
     private func performUserAction(_ action: PlayerAction) {
-        Task { @UserActionQueue in
-            await MainActor.run { disabled = true }
-            defer { await MainActor.run { disabled = false } }
+        let previousAction = newestUserAction
+        newestUserAction = Task { @MainActor in
+            // An actor cannot do this: while 1 task waits at an `await`, the actor starts other tasks
+            await previousAction?.value
             await onUserAction(action)
         }
     }
@@ -106,14 +111,6 @@ private struct PlayerControls: View {
     
     typealias Configuration = PlayerControlsConfiguration
     typealias OnUserAction = PlayerAction.OnUserAction
-}
-
-
-
-@globalActor
-final actor UserActionQueue: GlobalActor {
-    public static let shared = ActorType()
-    public typealias ActorType = UserActionQueue
 }
 
 
@@ -339,7 +336,6 @@ private extension PlayerControls {
             }
             .transition(.opacity.animation(.smooth.delay(0.1)))
         }
-        .disabled(disabled)
     }
     
     

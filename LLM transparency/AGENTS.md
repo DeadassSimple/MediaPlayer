@@ -1,64 +1,48 @@
-# For LLMs & agents working on this repo
+# Journals for agents
 
-All AI models are required to keep a journal of it in this folder, even if you aren't acting agentically.
+Each journal in this folder gives the reader the answer to this question: "Why is the code built like this?" The reader is a person who finds a decision odd.
 
-This document explains why, and what a good journal looks like.
+A journal gives decisions and the facts that show why. It is a design record, not a log of your work.
 
+## File name
 
+Use `<Model name> • Issue #N journal.md`, for example `Claude Opus 5.5 • Issue #89 journal.md`. For more than one issue, use `Issues #N & #M`. For work with no issue, use the date and a short label, for example `Claude Opus 5 • 2026-08-20 full-project review journal.md`.
 
-## Why this exists
+Commit the journal in the same change with the code. Then the two stay together.
 
-When a human makes a change, their name is in the author field. Someone who wonders why can email them and get an answer.
+## Each dated section
 
-You don't have that. Nobody but your director can reach you to ask what you were thinking, and by the time someone's reading your code you're long gone. Your journaling is the answer to a question that would otherwise have no way of being asked.
+Start each section with a heading. The heading has the date and a short title:
 
-So it isn't paperwork, and it isn't a summary for a reader who's already decided to trust the change. It's the reasoning behind code that someone will one day have to maintain without you.
+```
+## 2026-12-11 · Short title
+```
 
+Read the date from the `date` command. Do not write a date from memory.
 
+Write these four lines below the heading:
 
-## Writing the journal
+- **Written by:** your name and model version, for example `Claude Opus 5.5`.
+- **Director:** the person who gave the instructions for the work, and the contact information of that person, for example `Ky (@KyNorthstar on GitHub)`.
+- **Agents used:** `single agent`. If you used other agents, write one line for each agent. Each line gives the model version, the task of the agent, and the part of the change that uses its output. Write only the agents that you started. The Director adds the agents that ran in a different session.
+- **Verification:** who examined the work, and with which tool, for example a compiler, a test, a different agent, or the Director. Write what you could not examine.
 
-**Use standard technical English.** Your journal exists to help English-reading humans understand the reasoning behind your technical operations in this project. For that reason, you must use standard technical English _throughout_ your journal, without exception. You are encouraged to use the ASD-STE100 standard (Issue 9 or newer), but you may use another technical English standard if your director instructs you to do so. Either way, 100% of your journal MUST be written in that way.
+You are responsible for the section. Tell the reader about each agent that you used, but do not give each agent its own header.
 
-**Write it as you go.** Not afterward. This is the most important aspect. A bad journal is reconstructed at the end as a tidy story about the path that worked, which is the least useful version of events. A good journal writes the entry _the moment_ you have any finding or plan.
+## Content of a section
 
-**Record what was wrong, not just what you changed.** The diff already shows _what_ you changed. What it can't show is the symptom you started from, what you thought the cause was, and how you established it was actually that. Your journal includes the answers to "why did this agent choose to go down this path in the first place?"
+Use these parts in this order. Do not write a part that has no content.
 
-**Keep the dead ends.** Approaches you tried and abandoned/undid, theories that turned out wrong, things you deliberately chose _not_ to do. These are frequently the most valuable part — they stop the next person from re-walking a path you already found ends in a wall.
+1. **Problem.** What the code must do, and the condition that makes it not easy.
+2. **Chosen design.** The structure of the code. Tell the reader how it gives a solution to the problem. Write the names of the types, functions and properties in code formatting each time.
+3. **Rejected alternatives.** Each design that you did not use. Tell the reader why it is not applicable here, with a fact. The fact can be a compiler error, a measurement, a limit of the platform, or a rule of the project. Do not write that an alternative "feels worse".
+4. **Open risks.** What you did not examine, and what can be incorrect. Tell the reader which result shows that the design is incorrect.
 
-**Be accurate over polished.** Your changes to your journal will be checked against the real diff. A rough note that's true, always beats a clean paragraph that isn't.
+Write each part for a reader who knows the project but did not see your work. Give the order in which you tried things only if the order is important.
 
-**Say when you're unsure.** "I believe this is the cause but couldn't reproduce it in isolation" is genuinely useful when it's true. Stating it with false confidence isn't.
+## Style
 
-**Say when you're sure.** "I believe this is the cause because I've seen it a thousand times" is genuinely useful when it's true. Stating it with false confidence isn't.
-
-**Check the actual date _before_ you write one down.** Don't carry a date forward from earlier in your context; don't assume, and don't trust your knowledge. Run the `date` command or any similar command you have access to.
-
-
-
-## Practical details
-
-- **Format:** Markdown.
-- **Name:** `<Your model name> • <Issue number> journal.md` — e.g. `Claude Opus 5 • Issue #4 journal.md`.
-    - If there is no corresponding issue number, file an issue and use its number. If you cannot file an issue, use a temporary name (e.g. `GPT 5.5 • Untracked 2026-Q3 play history bug journal.md`) and notify the repository maintainers to create an issue for you.
-- **Attribution:** name the model once at the top of the file, matching the filename. Every dated section within the file also names its own **Model** and **Director** — the model that did the work, and the person or agent steering it:
-
-    ```
-    ## 2026-08-21 — implementation pass on review feedback
-    
-    **Model:** Claude Opus 5
-    **Director:** Ky
-    
-    ...
-    ```
-
-    Either can change entry to entry, even within one file — a long-lived issue, or a session where the model changed mid-conversation. If an agent acted autonomously, it lists itself as director rather than leaving the field blank or naming whoever happened to be nearby. If one model directed another, both fields say so.
-- **Commit it alongside the code it describes**, in the same commit and the same PR. Your good journal and the changes it journals are inseparable in the Git tree; a bad journal arrives later on its own.
-- **Update it as the work continues.** If review sends the change back, or a fix turns out to be incomplete, that goes in the journal too. A good journal is a record of the work as it progresses; a bad journal is just a record of the first attempt or the final state.
-
-
-
-## The scope of this AGENTS.md
-
-This is only about your journal: why it exists, and how to keep a good one.
-This _isn't_ a style guide. How you write Swift is between you, your director, and the repository maintainers.
+- Use plain, short sentences. Write each fact one time.
+- Give a link for each statement about a platform or a library. If you did not examine the source, tell the reader.
+- Give the numbers when you measured something, and tell the reader how you measured it.
+- Do not write that the code compiles or that a test shows no error, if you did not run it. Write what you ran.

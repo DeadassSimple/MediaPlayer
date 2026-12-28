@@ -28,6 +28,13 @@ public enum MaterialShadowElevation: UInt8 {
 
 
 public extension View {
+    
+    /// Applies a Material Design shadow to this view
+    ///
+    /// - Parameters:
+    ///   - elevation:         The perceived height of the thing casting a shadow (in points)
+    ///   - lightingDirection: _optional_ - The direction from which the "light source" is casting light (in Euclidean coordinates, with 0º coming from the right and 90º from the top).
+    ///                          Defaults to 90º.
     func materialShadow(_ elevation: MaterialShadowElevation, lightFrom lightingDirection: Angle = .degrees(90)) -> some View {
         let yOffsetMod: (CGFloat) -> CGFloat
         
