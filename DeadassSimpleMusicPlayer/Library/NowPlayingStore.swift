@@ -73,9 +73,15 @@ public final class NowPlayingStore {
     @ObservationIgnored
     private var queueChangeCount: UInt = 0
     
-    /// Identifies the newest request from the user to play something from the library. Thus a slow request that the user made before cannot change the queue after the newer request.
+    /// Makes sure that a slow "play this" request does not replace a newer request of the user.
     ///
-    /// Each request makes a new ID and keeps it here before it finds its files. When it has its files, the request changes the queue only if its ID is the same as this value. This value is `nil` before the first request.
+    /// Use it in each function that plays something from the library and must `await` before it changes `queue`:
+    /// 1. Before the first `await`, make a new `UUID` and store it here.
+    /// 2. After the last `await`, change `queue` only if this property continues to hold that `UUID`. A different `UUID` shows that the user made a newer request, thus do nothing.
+    ///
+    /// For example, the user picks a playlist of 500 files, then picks 1 song while the playlist opens. The request for the song puts its `UUID` here. When the playlist has opened, the 2 values are different, thus the playlist does not replace the song.
+    ///
+    /// This value is `nil` before the first request.
     @ObservationIgnored
     private var newestPlayRequestID: UUID? = nil
     
@@ -154,8 +160,8 @@ public extension NowPlayingStore {
             engine.load(restoredQueue.currentEntry?.mediaItem, resumingAt: restoredPositionSeconds, autoplay: false)
         }
         
-        // The repeat mode gets the same rule as the queue: a value that the user picked while the previous session loaded is newer than the saved value, so the saved value goes away.
-        // A repeat mode is 1 small enum value, so this compares the values and has no version number like `queueChangeCount`. Thus if the user changes the mode and then changes it back, the 2 values are equal, and the saved value wins
+        // Restore the saved repeat mode only if `repeatMode` is the same as before the load. A different value shows that the user picked a mode during the load, and that mode is newer than the saved mode.
+        // Known limit: the user can change the mode during the load and then change it back. Then the 2 values are equal, and the saved mode replaces the selection of the user.
         
         // 
         if let restoredRepeatMode,

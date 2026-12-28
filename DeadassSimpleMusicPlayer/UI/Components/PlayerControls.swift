@@ -49,9 +49,11 @@ private struct PlayerControls: View {
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
     
-    /// The last task in the queue of user actions, or `nil` before the first action. It makes `onUserAction` get the actions 1 at a time, in the sequence that the user did them.
+    /// Makes `onUserAction` get the actions of the user one at a time, in the sequence that the user did them. Send each action through `performUserAction(_:)`, not directly to `onUserAction`.
     ///
-    /// Each new action waits for this task before it starts, and then becomes this task. Thus the tasks make a chain, and the chain is the queue.
+    /// This is necessary because a `Task` for each action is not sufficient: a subsequent action can start while an earlier action waits at an `await`. For example, an earlier scrub position can then replace the last position.
+    ///
+    /// The value is the `Task` of the newest action, or `nil` before the first action. Each new `Task` waits for this one before it calls `onUserAction`, then replaces it here. Thus the tasks make a linked list.
     @State
     private var newestUserAction: Task<Void, Never>? = nil
     
