@@ -207,6 +207,7 @@ private extension TitleBar {
     var expansionIndicator: some View {
         expansionIndicatorImage
             .fontWeight(.heavy)
+            .transition(.symbolEffect)
     }
     
     
@@ -216,21 +217,21 @@ private extension TitleBar {
         case .collapsed:
             switch horizontalSizeClass {
             case .compact, .none:
-                Image(systemName: "chevron.up")
+                Image(systemName: "chevron.down")
             case .regular:
                 Image(systemName: "arrow.down.backward.and.arrow.up.forward.rectangle")
             @unknown default:
-                Image(systemName: "chevron.up")
+                Image(systemName: "chevron.down")
             }
             
         case .expanded:
             switch horizontalSizeClass {
             case .compact, .none:
-                Image(systemName: "chevron.down")
+                Image(systemName: "chevron.up")
             case .regular:
                 Image(systemName: "inset.filled.righthalf.lefthalf.rectangle")
             @unknown default:
-                Image(systemName: "chevron.down")
+                Image(systemName: "chevron.up")
             }
         }
     }
@@ -367,6 +368,11 @@ internal extension TitleBar.Metadata {
 
 
 #Preview("Song loaded", traits: .sizeThatFitsLayout) {
+    
+    @Previewable
+    @State
+    var expansion: TitleBar.Expansion = .collapsed
+    
     VStack {
         Spacer()
         TitleBar(
@@ -379,8 +385,10 @@ internal extension TitleBar.Metadata {
                 album: "Peer Pressure",
                 creator: "Groucho, Harpo, Chico, Zeppo",
             )),
-            expansion: .constant(.collapsed),
+            expansion: $expansion,
         )
+        Spacer()
+        Text(verbatim: "\(expansion)")
         Spacer()
     }
     .background(.green)
