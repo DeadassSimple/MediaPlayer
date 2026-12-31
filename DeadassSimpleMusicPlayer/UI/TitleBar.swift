@@ -18,10 +18,14 @@ import SimpleLogging
 /// When loading or when there's no media loaded, this also handles/reflects that as appropriate
 struct TitleBar: View {
     
+    @Environment(\.horizontalSizeClass)
+    private var horizontalSizeClass
+    
+    
     /// `true` iff the easter egg should be shown
     private let showEasterEgg: Bool = {
         #if DEBUG
-        .random()
+            .random()
         #else
             3 == .random(in: 0..<100)
         #endif
@@ -31,32 +35,48 @@ struct TitleBar: View {
     let display: Display
     
     /// The current expansion state of the title bar and the UI around it
-    let expansion: Binding<Expansion>
+    @Binding
+    var expansion: Expansion
+    
+    
+    init(display: Display, expansion: Binding<Expansion>) {
+        self.display = display
+        self._expansion = expansion
+    }
     
     
     /// The title and the artist of the loaded item
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            title
-                .font(.largeTitle.weight(.medium))
-                .foregroundStyle(.primary) // not strictly necessary, but I wanted to explicitly call out the relationship to the next Text down
-                .multilineTextAlignment(.leading)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-//                .border(.red)
+        HStack {
+            VStack(alignment: .leading, spacing: 0) {
+                title
+                    .font(.largeTitle.weight(.medium))
+                    .foregroundStyle(.primary) // not strictly necessary, but I wanted to explicitly call out the relationship to the next Text down
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                //                .border(.red)
+                
+                furtherMetadata
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                //                .border(.red)
+            }
             
-            furtherMetadata
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.leading)
-//                .border(.red)
-            
-            Spacer(minLength: 0)
-                .layoutPriority(1)
+            expansionIndicator
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .background()
+        .frame(maxWidth: .infinity, idealHeight: 0, alignment: .leading)
         .padding(.horizontal)
 //        .border(.blue)
+        
+        
+        .onTapGesture {
+            withAnimation {
+                expansion.toggle()
+            }
+        }
     }
     
     
@@ -84,6 +104,17 @@ struct TitleBar: View {
         
         /// The nearby content is expanded (can be previewed, fullscreen, etc.)
         case expanded
+    }
+}
+
+
+
+extension TitleBar.Expansion {
+    mutating func toggle() {
+        switch self {
+        case .collapsed: self = .expanded
+        case .expanded:  self = .collapsed
+        }
     }
 }
 
@@ -135,6 +166,7 @@ private extension TitleBar {
             HStack {
                 ForEach(metadata.allSecondary) { labelledMetadatum in
                     smallMetadatum(label: labelledMetadatum.label, value: labelledMetadatum.value)
+                        .lineLimit(1)
                 }
             }
         }
@@ -168,6 +200,39 @@ private extension TitleBar {
     private var _easterEggImage: Image {
         Image(.Nyk.nyk24P)
             .resizable()
+    }
+    
+    
+    @ViewBuilder
+    var expansionIndicator: some View {
+        expansionIndicatorImage
+            .fontWeight(.heavy)
+    }
+    
+    
+    @ViewBuilder
+    var expansionIndicatorImage: some View {
+        switch expansion {
+        case .collapsed:
+            switch horizontalSizeClass {
+            case .compact, .none:
+                Image(systemName: "chevron.up")
+            case .regular:
+                Image(systemName: "arrow.down.backward.and.arrow.up.forward.rectangle")
+            @unknown default:
+                Image(systemName: "chevron.up")
+            }
+            
+        case .expanded:
+            switch horizontalSizeClass {
+            case .compact, .none:
+                Image(systemName: "chevron.down")
+            case .regular:
+                Image(systemName: "inset.filled.righthalf.lefthalf.rectangle")
+            @unknown default:
+                Image(systemName: "chevron.down")
+            }
+        }
     }
 }
 
@@ -301,17 +366,22 @@ internal extension TitleBar.Metadata {
 
 
 
-#Preview("Song loaded") {
-    TitleBar(
-        display: .loaded(metadata: .init(
-            filename: "Foobar.wav",
-            title: "Foo Bar",
-            season: nil,
-            episode: nil,
-            track: "67",
-            album: "Peer Pressure",
-            creator: "Groucho, Harpo, Chico, Zeppo",
-        )),
-        expansion: .constant(.collapsed),
-    )
+#Preview("Song loaded", traits: .sizeThatFitsLayout) {
+    VStack {
+        Spacer()
+        TitleBar(
+            display: .loaded(metadata: .init(
+                filename: "Foobar.wav",
+                title: "Foo Bar",
+                season: nil,
+                episode: nil,
+                track: "67",
+                album: "Peer Pressure",
+                creator: "Groucho, Harpo, Chico, Zeppo",
+            )),
+            expansion: .constant(.collapsed),
+        )
+        Spacer()
+    }
+    .background(.green)
 }

@@ -98,11 +98,6 @@ struct ContentView: View {
                 }
             
             
-                .sheet(isPresented: $showLibrary) {
-                    LibraryView(session: session)
-                }
-            
-            
                 .fileImporter(isPresented: $showFileBrowser, allowedContentTypes: .init(Playlist.defaultAllowedContentTypes)) { result in
                     switch result {
                     case .success(let openedUrl):
@@ -162,13 +157,23 @@ struct ContentView: View {
 
 private extension ContentView {
     var main: some View {
-        VStack {
-            playerView
-            
-            TitleBar(display: resolvedTitleBarDisplay, expansion: $expansion)
+        ScrollView(showLibrary ? .vertical : []) {
+            VStack {
+                playerView
+                
+                TitleBar(display: resolvedTitleBarDisplay, expansion: $expansion)
+                    .frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: false, vertical: true)
+                
+                if showLibrary {
+                    LibraryView(session: session)
+                }
+                
+                Spacer()
+            }
+            .background(Color(.secondarySystemBackground))
+            .background(ignoresSafeAreaEdges: .all)
         }
-        .background(Color(.secondarySystemBackground))
-        .background(ignoresSafeAreaEdges: .all)
     }
 }
 
