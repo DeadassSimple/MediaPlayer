@@ -81,21 +81,35 @@ struct LibraryView: View {
     // MARK: Tabs
     
     var body: some View {
-        TabView(selection: $tab) {
-            Tab("Now Playing", systemImage: "play.square.stack", value: SelectedTab.queue) {
-                queueTab
+        VStack {
+            Picker("", selection: $tab) {
+                Label("Now Playing", systemImage: "play.square.stack").tag(SelectedTab.queue)
+                Label("Playlists", systemImage: "music.note.list").tag(SelectedTab.playlists)
+                Label("History", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90").tag(SelectedTab.history)
             }
-
-            Tab("Playlists", systemImage: "music.note.list", value: SelectedTab.playlists) {
-                playlistsTab
+            .pickerStyle(.segmented)
+            
+            switch tab {
+            case .queue: queueTab
+            case .playlists: playlistsTab
+            case .history: historyTab
             }
             
-            Tab("History", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", value: SelectedTab.history) {
-                historyTab
-            }
+//            TabView(selection: $tab) {
+//                Tab("Now Playing", systemImage: "play.square.stack", value: SelectedTab.queue) {
+//                    queueTab
+//                }
+//                
+//                Tab("Playlists", systemImage: "music.note.list", value: SelectedTab.playlists) {
+//                    playlistsTab
+//                }
+//                
+//                Tab("History", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", value: SelectedTab.history) {
+//                    historyTab
+//                }
+//            }
+//            .tabViewStyle(.page)
         }
-        .navigationTitle("Library")
-        .navigationBarTitleDisplayMode(.inline)
         
         .toolbar {
             ToolbarItem(placement: .navigation) {
@@ -916,10 +930,16 @@ private struct SavedPlaylistRow: View {
 // MARK: - Previews
 
 #Preview("Populated") {
-    LibraryView(session: PlayerSession.demo)
-        .onAppear {
-            Tips.showAllTipsForTesting()
+    VStack {
+        VStack {
+            Text("Above")
+            LibraryView(session: PlayerSession.demo)
+                .onAppear {
+                    Tips.showAllTipsForTesting()
+                }
+            Text("Below")
         }
+    }
 }
 
 #Preview("Empty") {
