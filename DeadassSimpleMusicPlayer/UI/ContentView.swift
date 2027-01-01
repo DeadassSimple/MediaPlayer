@@ -47,9 +47,6 @@ struct ContentView: View {
     @State
     private var showFileBrowser = false
     
-    @State
-    private var showLibrary = false
-    
     /// Owns all durable playback state (the queue, modes, history, saved playlists) and its persistence
     @State
     private var session = PlayerSession()
@@ -72,66 +69,46 @@ struct ContentView: View {
     // MARK: `View`
     
     var body: some View {
-        NavigationStack {
-            main
-            
-                .playerControls(configuration: controlsConfiguration) { [session] action in
-                    await session.perform(action)
-                }
-            
-                .toolbar {
-                    ToolbarItemGroup {
-                        Button {
-                            showLibrary = true
-                        } label: {
-                            Label("Library", systemImage: "music.note.list")
+        main
+        
+            .playerControls(configuration: controlsConfiguration) { [session] action in
+                await session.perform(action)
+            }
+        
+        
+            .fileImporter(isPresented: $showFileBrowser, allowedContentTypes: .init(Playlist.defaultAllowedContentTypes)) { result in
+                switch result {
+                case .success(let openedUrl):
+                    // The user can pick a 2nd folder while the 1st folder loads. These 2 rules apply:
+                    //  1. The folders load concurrently, so a large folder doesn't delay a small folder that the user picked after it
+                    //  2. The entries go into the queue in the order in which the user picked the folders
+                    //
+                    // To achieve both rules, each import is a Task that waits for the import before it, but only after it loads its own folder.
+                    // The Tasks form a linked list, and `newestFolderImport` is the final link.
+                    //
+                    // This uses a linked list of Tasks rather than an actor, because an actor would reorder imports: while one import `await`s, an actor might start the next import, and then the sequence is broken (see issue #89).
+                    // Loading the folders one-at-a-time would keep the sequence, but would break rule #1
+                    
+                    // `previousImport` caches the current operation, so the new import waits for it, before appending its contents to Now Playing
+                    let previousImport = newestFolderImport
+                    newestFolderImport = Task {
+                        // Rule 1: this load does not wait for `previousImport`
+                        let newEntries = await session.withLoadingMessage("Loading folder…") {
+                            await Playlist.entries(fromUrl: openedUrl, allowRecursion: true)
                         }
-                        .labelStyle(.titleAndIcon)
                         
-                        Button {
-                            showFileBrowser = true
-                        } label: {
-                            Label("Open", systemImage: "folder")
-                        }
-                        .labelStyle(.titleAndIcon)
+                        // Rule 2: the entries wait here until the import before this one is complete. Then its entries are already in the queue
+                        await previousImport?.value
+                        session.nowPlaying.queue.append(contentsOf: newEntries)
+                        
+                        // A quiet background courtesy, after the music's already going: files sharing album metadata become an album playlist
+                        await session.library.autoGroupAlbums(from: newEntries)
                     }
+                    
+                case .failure(let failure):
+                    log(error: failure)
                 }
-            
-            
-                .fileImporter(isPresented: $showFileBrowser, allowedContentTypes: .init(Playlist.defaultAllowedContentTypes)) { result in
-                    switch result {
-                    case .success(let openedUrl):
-                        // The user can pick a 2nd folder while the 1st folder loads. These 2 rules apply:
-                        //  1. The folders load concurrently, so a large folder doesn't delay a small folder that the user picked after it
-                        //  2. The entries go into the queue in the order in which the user picked the folders
-                        //
-                        // To achieve both rules, each import is a Task that waits for the import before it, but only after it loads its own folder.
-                        // The Tasks form a linked list, and `newestFolderImport` is the final link.
-                        //
-                        // This uses a linked list of Tasks rather than an actor, because an actor would reorder imports: while one import `await`s, an actor might start the next import, and then the sequence is broken (see issue #89).
-                        // Loading the folders one-at-a-time would keep the sequence, but would break rule #1
-                        
-                        // `previousImport` caches the current operation, so the new import waits for it, before appending its contents to Now Playing
-                        let previousImport = newestFolderImport
-                        newestFolderImport = Task {
-                            // Rule 1: this load does not wait for `previousImport`
-                            let newEntries = await session.withLoadingMessage("Loading folder…") {
-                                await Playlist.entries(fromUrl: openedUrl, allowRecursion: true)
-                            }
-                            
-                            // Rule 2: the entries wait here until the import before this one is complete. Then its entries are already in the queue
-                            await previousImport?.value
-                            session.nowPlaying.queue.append(contentsOf: newEntries)
-                            
-                            // A quiet background courtesy, after the music's already going: files sharing album metadata become an album playlist
-                            await session.library.autoGroupAlbums(from: newEntries)
-                        }
-                        
-                    case .failure(let failure):
-                        log(error: failure)
-                    }
-                }
-        }
+            }
         
         
         .task {
@@ -156,23 +133,54 @@ struct ContentView: View {
 
 
 private extension ContentView {
+    
+    @ViewBuilder
     var main: some View {
-        ScrollView(showLibrary ? .vertical : []) {
-            VStack {
+        switch expansion {
+        case .collapsed:
+            VStack(spacing: 0) {
                 playerView
+                    .id("Player")
                 
-                TitleBar(display: resolvedTitleBarDisplay, expansion: $expansion)
-                    .frame(maxWidth: .infinity)
-                    .fixedSize(horizontal: false, vertical: true)
-                
-                if showLibrary {
-                    LibraryView(session: session)
-                }
+                titleBar
+                    .id("TitleBar")
                 
                 Spacer()
             }
             .background(Color(.secondarySystemBackground))
             .background(ignoresSafeAreaEdges: .all)
+            
+        case .expanded:
+            ScrollView(showLibrary ? .vertical : []) {
+                VStack(spacing: 0) {
+                    playerView
+                        .id("Player")
+                    
+                    titleBar
+                        .id("TitleBar")
+                    
+                    LibraryView(session: session)
+                        .id("Library")
+                }
+            }
+            .background(Color(.secondarySystemBackground))
+            .background(ignoresSafeAreaEdges: .all)
+        }
+    }
+    
+    
+    var titleBar: some View {
+        TitleBar(display: resolvedTitleBarDisplay, expansion: $expansion)
+            .frame(maxWidth: .infinity)
+//            .fixedSize(horizontal: false, vertical: true)
+            .presentationSizing(.automatic.sticky(vertical: true))
+    }
+    
+    
+    var showLibrary: Bool {
+        switch expansion {
+        case .collapsed: false
+        case .expanded: true
         }
     }
 }

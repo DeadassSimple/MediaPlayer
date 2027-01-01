@@ -52,10 +52,9 @@ struct TitleBar: View {
         }
         .geometryGroup()
         .padding(.vertical, 8)
-        .padding(.horizontal, 12)
+        .padding(.horizontal)
         .background()
         .frame(maxWidth: .infinity, idealHeight: 0, alignment: .leading)
-        .padding(.horizontal)
 //        .border(.blue)
         
         

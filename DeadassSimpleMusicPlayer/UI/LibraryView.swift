@@ -81,56 +81,54 @@ struct LibraryView: View {
     // MARK: Tabs
     
     var body: some View {
-        NavigationStack {
-            TabView(selection: $tab) {
-                Tab("Now Playing", systemImage: "play.square.stack", value: SelectedTab.queue) {
-                    queueTab
-                }
+        TabView(selection: $tab) {
+            Tab("Now Playing", systemImage: "play.square.stack", value: SelectedTab.queue) {
+                queueTab
+            }
 
-                Tab("Playlists", systemImage: "music.note.list", value: SelectedTab.playlists) {
-                    playlistsTab
-                }
-                
-                Tab("History", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", value: SelectedTab.history) {
-                    historyTab
+            Tab("Playlists", systemImage: "music.note.list", value: SelectedTab.playlists) {
+                playlistsTab
+            }
+            
+            Tab("History", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", value: SelectedTab.history) {
+                historyTab
+            }
+        }
+        .navigationTitle("Library")
+        .navigationBarTitleDisplayMode(.inline)
+        
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button("Done", systemImage: "xmark") {
+                    dismiss()
                 }
             }
-            .navigationTitle("Library")
-            .navigationBarTitleDisplayMode(.inline)
             
-            .toolbar {
-                ToolbarItem(placement: .navigation) {
-                    Button("Done", systemImage: "xmark") {
-                        dismiss()
-                    }
-                }
-                
-                ToolbarItemGroup() {
-                    switch tab {
-                    case .queue:
-                        shuffleToggle
-                        
-                        repeatModeMenu
-                        
-                        EditButton()
-                        
-                    case .playlists:
-                        EmptyView()
-                        
-                    case .history:
-                        retentionMenu
-                        
-                        ConfirmationGatedButton(
-                            "Clear history", systemImage: "trash",
-                            confirmationMessage: "Clear all play history?")
-                        {
-                            session.history.clear()
-                        }
+            ToolbarItemGroup() {
+                switch tab {
+                case .queue:
+                    shuffleToggle
+                    
+                    repeatModeMenu
+                    
+                    EditButton()
+                    
+                case .playlists:
+                    EmptyView()
+                    
+                case .history:
+                    retentionMenu
+                    
+                    ConfirmationGatedButton(
+                        "Clear history", systemImage: "trash",
+                        confirmationMessage: "Clear all play history?")
+                    {
+                        session.history.clear()
                     }
                 }
             }
         }
-        
+    
         .toast(error: $currentError)
     }
     
