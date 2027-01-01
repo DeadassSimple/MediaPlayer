@@ -45,27 +45,14 @@ struct TitleBar: View {
     }
     
     
-    /// The title and the artist of the loaded item
     var body: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 0) {
-                title
-                    .font(.largeTitle.weight(.medium))
-                    .foregroundStyle(.primary) // not strictly necessary, but I wanted to explicitly call out the relationship to the next Text down
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                //                .border(.red)
-                
-                furtherMetadata
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-                //                .border(.red)
-            }
-            
+            metadata
             expansionIndicator
         }
+        .geometryGroup()
+        .padding(.vertical, 8)
+        .padding(.horizontal, 12)
         .background()
         .frame(maxWidth: .infinity, idealHeight: 0, alignment: .leading)
         .padding(.horizontal)
@@ -120,13 +107,38 @@ extension TitleBar.Expansion {
 
 
 
+// MARK: - Utilities
+
+private extension TitleBar {
+    
+    var layout: Layout {
+        switch horizontalSizeClass {
+        case .compact, .none:
+            return .narrow
+            
+        case .regular: fallthrough
+        @unknown default:
+            return .wide
+        }
+    }
+    
+    
+    
+    enum Layout {
+        case wide
+        case narrow
+    }
+}
+
+
+
 // MARK: - Metadata
 
 private extension TitleBar {
     
     /// The title of the loaded item. While something loads, this view shows `loadingMessage` and not the title.
     @ViewBuilder
-    var title: some View {
+    var _rawTitle: some View {
         switch display {
         case .appIsLoading(message: let loadingMessage):
             HStack {
@@ -156,19 +168,37 @@ private extension TitleBar {
     
     /// All displayed metadata aside from the title of the current item
     @ViewBuilder
-    var furtherMetadata: some View {
+    var _rawFurtherMetadata: some View {
         switch display {
         case .appIsLoading(message: _),
                 .noMedia:
             EmptyView()
             
         case .loaded(metadata: let metadata):
-            HStack {
-                ForEach(metadata.allSecondary) { labelledMetadatum in
-                    smallMetadatum(label: labelledMetadatum.label, value: labelledMetadatum.value)
-                        .lineLimit(1)
+            switch horizontalSizeClass {
+            case .compact, .none:
+                HStack {
+                    _unstructuredFurtherMetadata(metadata)
+                }
+                
+            case .regular:
+                VStack(alignment: .leading) {
+                    _unstructuredFurtherMetadata(metadata)
+                }
+                
+            @unknown default:
+                HStack {
+                    _unstructuredFurtherMetadata(metadata)
                 }
             }
+        }
+    }
+    
+    
+    func _unstructuredFurtherMetadata(_ metadata: TitleBar.Metadata) -> some View {
+        ForEach(metadata.allSecondary) { labelledMetadatum in
+            smallMetadatum(label: labelledMetadatum.label, value: labelledMetadatum.value)
+                .lineLimit(1)
         }
     }
     
@@ -203,35 +233,88 @@ private extension TitleBar {
     }
     
     
-    @ViewBuilder
-    var expansionIndicator: some View {
-        expansionIndicatorImage
-            .fontWeight(.heavy)
-            .transition(.symbolEffect)
+    /// The title and the artist of the loaded item
+    var title: some View {
+        HStack {
+            _rawTitle
+                .font(.largeTitle.weight(.medium))
+                .foregroundStyle(.primary) // not strictly necessary, but I wanted to explicitly call out the relationship to the next Text down
+                .multilineTextAlignment(.leading)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+//                .border(.red)
+            
+            Spacer(minLength: 0)
+//                .layoutPriority(-1)
+        }
+    }
+    
+    
+    var furtherMetadata: some View {
+        _rawFurtherMetadata
+            .font(.body)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
     }
     
     
     @ViewBuilder
-    var expansionIndicatorImage: some View {
+    var metadata: some View {
+        switch horizontalSizeClass {
+        case .compact, .none:
+            VStack(alignment: .leading, spacing: 0) {
+                title
+                furtherMetadata
+            }
+            
+        case .regular:
+            HStack(alignment: .top, spacing: 0) {
+                title
+                Spacer()
+                furtherMetadata
+            }
+            
+        @unknown default:
+            VStack(alignment: .leading, spacing: 0) {
+                title
+                furtherMetadata
+            }
+        }
+    }
+    
+    
+    @ViewBuilder
+    var expansionIndicator: some View {
+        Image(systemName: expansionIndicatorImageSystemName)
+            .fontWeight(.heavy)
+            .foregroundStyle(.accent)
+            
+//            .transition(.opacity.animation(.linear(duration: 0)))
+//            .transition(.opacity.animation(.bouncy))
+//            .transition(.symbolEffect.animation(.bouncy))
+    }
+    
+    
+    var expansionIndicatorImageSystemName: String {
         switch expansion {
         case .collapsed:
             switch horizontalSizeClass {
             case .compact, .none:
-                Image(systemName: "chevron.down")
+                "chevron.down"
             case .regular:
-                Image(systemName: "arrow.down.backward.and.arrow.up.forward.rectangle")
+                "arrow.down.backward.and.arrow.up.forward.rectangle"
             @unknown default:
-                Image(systemName: "chevron.down")
+                "chevron.down"
             }
             
         case .expanded:
             switch horizontalSizeClass {
             case .compact, .none:
-                Image(systemName: "chevron.up")
+                "chevron.up"
             case .regular:
-                Image(systemName: "inset.filled.righthalf.lefthalf.rectangle")
+                "inset.filled.righthalf.lefthalf.rectangle"
             @unknown default:
-                Image(systemName: "chevron.up")
+                "chevron.up"
             }
         }
     }
@@ -387,8 +470,18 @@ internal extension TitleBar.Metadata {
             )),
             expansion: $expansion,
         )
+        
         Spacer()
-        Text(verbatim: "\(expansion)")
+        switch expansion {
+        case .collapsed:
+            Text("collapsed")
+                .font(.caption)
+            
+        case .expanded:
+            Text("expanded")
+                .font(.title)
+                .padding(.vertical, 100)
+        }
         Spacer()
     }
     .background(.green)
